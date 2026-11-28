@@ -394,6 +394,51 @@ class TestStorageManager(unittest.TestCase):
         pushed_titles = [call.args[0].get("title") for call in mock_turso.push_song.call_args_list if call.args]
         self.assertIn("MEDLEY-ROCK", pushed_titles)
 
+    def test_turso_sync_preserves_local_song_dates_when_revisions_equal(self):
+        """Verifies that equal revisions never overwrite local song files or alter authentic modification dates."""
+        from unittest.mock import MagicMock
+        from asma_core.pdf_engine import PDFEngine
+        import pymupdf
+
+        song = Song(
+            title="Knockin on Heavens Door",
+            artist="Bob Dylan",
+            current_revision=1,
+            updated_at="2026-11-20T16:00:00.000000+00:00",
+            aml_content="{title: KNOCKIN ON HEAVENS DOOR}\n[G]Mama take this badge off of me"
+        )
+        self.storage.save_song(song, preserve_timestamps=True, bump_revision=False)
+
+        mock_turso = MagicMock()
+        mock_turso.is_configured = True
+        mock_turso.fetch_deleted_song_map.return_value = {}
+        mock_turso.fetch_repertoires.return_value = []
+        mock_turso.fetch_setlists.return_value = []
+        # Remote has same revision 1 but newer automated timestamp
+        mock_turso.fetch_all_songs.return_value = [{
+            "uuid": song.uuid,
+            "title": "KNOCKIN ON HEAVENS DOOR",
+            "artist": "Bob Dylan",
+            "current_revision": 1,
+            "updated_at": "2026-11-26T18:00:00.000000+00:00",
+            "aml_content": "{title: KNOCKIN ON HEAVENS DOOR}\n[G]Mama take this badge off of me"
+        }]
+
+        self.storage.turso_client = mock_turso
+        self.storage.sync_from_cloud()
+
+        reloaded = self.storage.get_song(song.uuid)
+        self.assertEqual(reloaded.updated_at, "2026-11-20T16:00:00.000000+00:00")
+        self.assertEqual(reloaded.current_revision, 1)
+
+        # PDF must show the actual modification date 20/11/2026
+        pdf_bytes = PDFEngine.generate_song_pdf(reloaded, use_cache=False)
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+        page_txt = doc[0].get_text()
+        self.assertIn("20/11/2026", page_txt)
+        self.assertIn("Rev #1", page_txt)
+        doc.close()
+
 
 if __name__ == "__main__":
     unittest.main()

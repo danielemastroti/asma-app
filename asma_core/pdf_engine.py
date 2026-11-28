@@ -306,16 +306,25 @@ class PDFEngine:
             c = NumberedCanvas(*args, **kwargs)
             c.watermark_text = watermark
             c.document_title = song.title
-            c.version_str = f"| Rev #{song.current_revision}"
+            c.version_str = f"| Rev #{song.current_revision or 1}"
             updated_raw = getattr(song, "updated_at", None) or getattr(song, "created_at", None)
+            formatted_date = None
             if updated_raw:
+                raw_str = str(updated_raw).strip()
                 try:
-                    dt = datetime.fromisoformat(str(updated_raw).replace("Z", "+00:00"))
-                    c.song_updated_date = dt.strftime("%d/%m/%Y")
+                    dt = datetime.fromisoformat(raw_str.replace("Z", "+00:00"))
+                    formatted_date = dt.strftime("%d/%m/%Y")
                 except Exception:
-                    c.song_updated_date = None
-            else:
-                c.song_updated_date = None
+                    pass
+                if not formatted_date:
+                    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d"):
+                        try:
+                            dt = datetime.strptime(raw_str[:10], fmt)
+                            formatted_date = dt.strftime("%d/%m/%Y")
+                            break
+                        except Exception:
+                            pass
+            c.song_updated_date = formatted_date
             c.margin_bottom_mm = float(getattr(prof, "margin_bottom_mm", 12.0) or 12.0)
             c.margin_side_mm = max(float(getattr(prof, "margin_left_mm", 10.0) or 10.0), float(getattr(prof, "margin_right_mm", 10.0) or 10.0))
             if user_name:

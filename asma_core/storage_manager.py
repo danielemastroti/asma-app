@@ -1440,9 +1440,11 @@ class StorageManager:
                                 # Remote has strictly higher revision; remote wins and updates local
                                 should_write = True
                             else:
-                                # Equal revision:
-                                if remote_dt > local_dt:
-                                    should_write = True
+                                # Equal revision: preserve local file's authentic creation/modification date
+                                # Never overwrite local disk with automated cloud touch dates when revision is identical
+                                if local_data.get("aml_content") != s_dict.get("aml_content"):
+                                    # If contents differ with same revision, local committed version wins and syncs to cloud
+                                    should_push_local_to_turso = True
                                 elif local_dt > remote_dt:
                                     should_push_local_to_turso = True
                         except Exception:
