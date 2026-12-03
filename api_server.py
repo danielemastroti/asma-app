@@ -19,7 +19,7 @@ from html import escape as html_escape
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse, HTMLResponse
+from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse, HTMLResponse, FileResponse
 from pydantic import BaseModel, Field
 
 from asma_core.models import Song, Repertoire, Setlist, SetlistItem, DeviceProfile, generate_uuid
@@ -372,6 +372,11 @@ def get_current_auth_user(request: Request):
         },
     }
 
+@app.get("/simulatore")
+@app.get("/simulatore.html")
+async def get_simulatore():
+    file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "simulatore.html")
+    return FileResponse(file_path, media_type="text/html")
 
 def ensure_user_personal_repertoire(user_email: str, user_name: Optional[str] = None) -> Optional[Repertoire]:
     """Assicura che al primo collegamento del musicista venga creato il suo repertorio personale vuoto.
