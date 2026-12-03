@@ -28,19 +28,45 @@
     /* Barra dei controlli */
     .toolbar {
       background: var(--bg-bar);
-      padding: 10px 16px;
+      padding: 8px 14px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
       border-bottom: 1px solid #2d333f;
-      z-index: 10;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .toolbar.hidden {
+      display: none;
+    }
+
+    /* Pulsante flottante per riaprire la barra quando nascosta */
+    .show-bar-btn {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      z-index: 30;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: rgba(28, 31, 38, 0.92);
+      color: #f1f5f9;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .show-bar-btn.visible {
+      display: block;
     }
 
     .toolbar input[type="text"] {
       flex: 1;
-      min-width: 200px;
-      padding: 7px 11px;
+      min-width: 180px;
+      padding: 6px 10px;
       border-radius: 6px;
       border: 1px solid #374151;
       background: #111318;
@@ -49,7 +75,7 @@
     }
 
     .toolbar select, .toolbar button {
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 6px;
       border: 1px solid #374151;
       background: #262b36;
@@ -85,8 +111,8 @@
     .orientation-group button {
       border: none;
       background: transparent;
-      padding: 5px 10px;
-      font-size: 13px;
+      padding: 4px 9px;
+      font-size: 12px;
       color: #94a3b8;
       border-radius: 4px;
       display: inline-flex;
@@ -105,22 +131,27 @@
       font-size: 12px;
       color: #cbd5e1;
       background: #111318;
-      padding: 6px 10px;
+      padding: 5px 9px;
       border-radius: 6px;
       border: 1px solid #2d333f;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Area centrale */
+    /* Area centrale: niente align-items:center per evitare il taglio superiore */
     .stage {
       flex: 1;
       display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: auto;
       padding: 20px;
       background-image: radial-gradient(#262b36 1px, transparent 1px);
       background-size: 20px 20px;
+    }
+
+    /* Wrapper dimensionato in base allo scale reale per mantenere scroll corretto */
+    .scale-wrapper {
+      margin: auto;
+      position: relative;
+      flex-shrink: 0;
     }
 
     /* Cornice del tablet */
@@ -132,8 +163,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      transition: transform 0.2s ease, width 0.25s ease, height 0.25s ease;
-      transform-origin: center center;
+      transform-origin: top left;
     }
 
     /* Stile iPad classico con tasto Home */
@@ -158,7 +188,7 @@
       right: 12px;
     }
 
-    /* Stile Tablet Android con cornici più simmetriche */
+    /* Stile Tablet Android */
     .device-frame.tablet-modern {
       padding: 24px 20px;
       border-radius: 24px;
@@ -180,7 +210,6 @@
       border: none;
       background: #ffffff;
       display: block;
-      transition: width 0.25s ease, height 0.25s ease;
     }
 
     .device-frame.tablet-modern iframe {
@@ -190,7 +219,9 @@
 </head>
 <body>
 
-  <div class="toolbar">
+  <button class="show-bar-btn" id="showBarBtn" onclick="toggleToolbar(true)">▼ Mostra barra</button>
+
+  <div class="toolbar" id="toolbar">
     <input type="text" id="urlInput" placeholder="Percorso o URL (es. /)" />
     <button class="primary" onclick="loadUrl()">Vai</button>
     <button onclick="reloadFrame()" title="Ricarica l'iframe">↻</button>
@@ -223,15 +254,19 @@
     </select>
 
     <button class="auth-btn" onclick="openAuthTab()" title="Apre la home in una nuova scheda per completare il login Google">
-      🔑 Login Google (nuova scheda)
+      🔑 Login Google
     </button>
 
     <span class="specs-badge" id="specsBadge">810 × 1080 px • DPR 2 • 4:3</span>
+
+    <button onclick="toggleToolbar(false)" title="Nascondi la barra per avere più spazio verticale">▲ Nascondi</button>
   </div>
 
   <div class="stage" id="stage">
-    <div class="device-frame ipad-classic" id="deviceFrame">
-      <iframe id="viewportFrame" src="about:blank"></iframe>
+    <div class="scale-wrapper" id="scaleWrapper">
+      <div class="device-frame ipad-classic" id="deviceFrame">
+        <iframe id="viewportFrame" src="about:blank"></iframe>
+      </div>
     </div>
   </div>
 
@@ -297,9 +332,12 @@
 
     let isLandscape = false;
 
+    const toolbar = document.getElementById('toolbar');
+    const showBarBtn = document.getElementById('showBarBtn');
     const urlInput = document.getElementById('urlInput');
     const deviceSelect = document.getElementById('deviceSelect');
     const zoomSelect = document.getElementById('zoomSelect');
+    const scaleWrapper = document.getElementById('scaleWrapper');
     const deviceFrame = document.getElementById('deviceFrame');
     const viewportFrame = document.getElementById('viewportFrame');
     const specsBadge = document.getElementById('specsBadge');
@@ -307,17 +345,21 @@
     const btnLandscape = document.getElementById('btnLandscape');
     const stage = document.getElementById('stage');
 
-    // Imposta l'URL iniziale sull'origine corrente (es. https://asma-app.onrender.com/)
     const defaultOrigin = window.location.origin.startsWith('http')
       ? window.location.origin + '/'
       : 'https://asma-app.onrender.com/';
     urlInput.value = defaultOrigin;
 
+    function toggleToolbar(show) {
+      toolbar.classList.toggle('hidden', !show);
+      showBarBtn.classList.toggle('visible', !show);
+      if (zoomSelect.value === 'auto') applyZoom();
+    }
+
     function loadUrl() {
       let target = urlInput.value.trim();
       if (!target) return;
 
-      // Consente di inserire anche solo un percorso relativo come /repertorio
       if (target.startsWith('/')) {
         target = window.location.origin + target;
         urlInput.value = target;
@@ -362,50 +404,12 @@
     }
 
     function applyZoom() {
-      const mode = zoomSelect.value;
-      if (mode !== 'auto') {
-        deviceFrame.style.transform = `scale(${mode})`;
-        return;
-      }
-
+      // Misura le dimensioni reali non scalate del tablet
       deviceFrame.style.transform = 'scale(1)';
-      const rect = deviceFrame.getBoundingClientRect();
-      const availW = stage.clientWidth - 40;
-      const availH = stage.clientHeight - 40;
+      const rawW = deviceFrame.offsetWidth;
+      const rawH = deviceFrame.offsetHeight;
 
-      const scale = Math.min(1, availW / rect.width, availH / rect.height);
-      deviceFrame.style.transform = `scale(${scale.toFixed(3)})`;
-    }
+      const mode = zoomSelect.value;
+      let scale = 1;
 
-    // Aggiorna la barra degli indirizzi quando navighi internamente nell'iframe (Same-Origin)
-    viewportFrame.addEventListener('load', () => {
-      try {
-        const currentHref = viewportFrame.contentWindow.location.href;
-        if (currentHref && currentHref !== 'about:blank') {
-          urlInput.value = currentHref;
-        }
-      } catch (e) {
-        // Ignora se cross-origin
-      }
-    });
-
-    urlInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') loadUrl();
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.altKey && e.key.toLowerCase() === 'r') {
-        setOrientation(isLandscape ? 'portrait' : 'landscape');
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (zoomSelect.value === 'auto') applyZoom();
-    });
-
-    // Inizializzazione
-    updateDevice();
-    loadUrl();
-  </script>
-</body>
-</html>
+      if (mode
