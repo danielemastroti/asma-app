@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASMA - Tablet Viewport Simulator</title>
+  <style>
+    :root {
+      --bg-app: #121418;
+      --bg-bar: #1c1f26;
+      --text-main: #f1f5f9;
+      --accent: #3b82f6;
+      --bezel-color: #0d0f12;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Barra dei controlli */
+    .toolbar {
+      background: var(--bg-bar);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid #2d333f;
+      z-index: 10;
+    }
+
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid #374151;
+      background: #111318;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .toolbar select, .toolbar button {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid #374151;
+      background: #262b36;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toolbar button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toolbar button.auth-btn {
+      background: #1e293b;
+      border-color: #475569;
+      color: #93c5fd;
+    }
+
+    .toolbar button:hover { filter: brightness(1.12); }
+
+    /* Selettore Portrait / Landscape */
+    .orientation-group {
+      display: inline-flex;
+      background: #111318;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .orientation-group button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 13px;
+      color: #94a3b8;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .orientation-group button.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .specs-badge {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: #111318;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #2d333f;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Area centrale */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 20px;
+      background-image: radial-gradient(#262b36 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Cornice del tablet */
+    .device-frame {
+      background: var(--bezel-color);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #333945;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.2s ease, width 0.25s ease, height 0.25s ease;
+      transform-origin: center center;
+    }
+
+    /* Stile iPad classico con tasto Home */
+    .device-frame.ipad-classic {
+      padding: 48px 22px;
+      border-radius: 34px;
+    }
+    .device-frame.ipad-classic.landscape {
+      padding: 22px 48px;
+    }
+    .device-frame.ipad-classic::after {
+      content: "";
+      position: absolute;
+      bottom: 12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #3a4150;
+    }
+    .device-frame.ipad-classic.landscape::after {
+      bottom: auto;
+      right: 12px;
+    }
+
+    /* Stile Tablet Android con cornici più simmetriche */
+    .device-frame.tablet-modern {
+      padding: 24px 20px;
+      border-radius: 24px;
+    }
+    .device-frame.tablet-modern.landscape {
+      padding: 20px 24px;
+    }
+
+    /* Stile Huawei MediaPad M5 */
+    .device-frame.mediapad {
+      padding: 36px 18px;
+      border-radius: 26px;
+    }
+    .device-frame.mediapad.landscape {
+      padding: 18px 36px;
+    }
+
+    iframe {
+      border: none;
+      background: #ffffff;
+      display: block;
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+
+    .device-frame.tablet-modern iframe {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <input type="text" id="urlInput" placeholder="Percorso o URL (es. /)" />
+    <button class="primary" onclick="loadUrl()">Vai</button>
+    <button onclick="reloadFrame()" title="Ricarica l'iframe">↻</button>
+
+    <select id="deviceSelect" onchange="updateDevice()">
+      <optgroup label="Apple iPad">
+        <option value="ipad102">iPad 10.2" (7ª / 8ª / 9ª gen)</option>
+        <option value="ipadPro1_97">iPad Pro 1ª gen (9.7")</option>
+        <option value="ipadPro1_129">iPad Pro 1ª gen (12.9")</option>
+      </optgroup>
+      <optgroup label="Android Tablet">
+        <option value="mediapadM5">Huawei MediaPad M5</option>
+        <option value="lenovoP11">Lenovo Tab P11</option>
+        <option value="lenovoP12">Lenovo Tab P12</option>
+        <option value="xiaomiPad8Pro">Xiaomi Pad 8 Pro</option>
+      </optgroup>
+    </select>
+
+    <div class="orientation-group" role="group" aria-label="Orientamento schermo">
+      <button type="button" id="btnPortrait" class="active" onclick="setOrientation('portrait')">▯ Portrait</button>
+      <button type="button" id="btnLandscape" onclick="setOrientation('landscape')">▭ Landscape</button>
+    </div>
+
+    <select id="zoomSelect" onchange="applyZoom()">
+      <option value="auto">Zoom: Adatta</option>
+      <option value="1">Zoom: 100%</option>
+      <option value="0.8">Zoom: 80%</option>
+      <option value="0.65">Zoom: 65%</option>
+      <option value="0.5">Zoom: 50%</option>
+    </select>
+
+    <button class="auth-btn" onclick="openAuthTab()" title="Apre la home in una nuova scheda per completare il login Google">
+      🔑 Login Google (nuova scheda)
+    </button>
+
+    <span class="specs-badge" id="specsBadge">810 × 1080 px • DPR 2 • 4:3</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="device-frame ipad-classic" id="deviceFrame">
+      <iframe id="viewportFrame" src="about:blank"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const DEVICES = {
+      ipad102: {
+        name: 'iPad 10.2" (7/8/9 gen)',
+        width: 810,
+        height: 1080,
+        dpr: 2,
+        ratio: '4:3',
+        frameClass: 'ipad-classic'
+      },
+      ipadPro1_97: {
+        name: 'iPad Pro 1ª gen (9.7")',
+        width: 768,
+        height: 1024,
+        dpr: 2,
+        ratio: '4:3',
+        frameClass: 'ipad-classic'
+      },
+      ipadPro1_129: {
+        name: 'iPad Pro 1ª gen (12.9")',
+        width: 1024,
+        height: 1366,
+        dpr: 2,
+        ratio: '4:3',
+        frameClass: 'ipad-classic'
+      },
+      mediapadM5: {
+        name: 'Huawei MediaPad M5',
+        width: 800,
+        height: 1280,
+        dpr: 2,
+        ratio: '16:10',
+        frameClass: 'mediapad'
+      },
+      lenovoP11: {
+        name: 'Lenovo Tab P11',
+        width: 800,
+        height: 1333,
+        dpr: 1.5,
+        ratio: '5:3',
+        frameClass: 'tablet-modern'
+      },
+      lenovoP12: {
+        name: 'Lenovo Tab P12',
+        width: 920,
+        height: 1472,
+        dpr: 2,
+        ratio: '16:10',
+        frameClass: 'tablet-modern'
+      },
+      xiaomiPad8Pro: {
+        name: 'Xiaomi Pad 8 Pro',
+        width: 1068,
+        height: 1600,
+        dpr: 2,
+        ratio: '3:2',
+        frameClass: 'tablet-modern'
+      }
+    };
+
+    let isLandscape = false;
+
+    const urlInput = document.getElementById('urlInput');
+    const deviceSelect = document.getElementById('deviceSelect');
+    const zoomSelect = document.getElementById('zoomSelect');
+    const deviceFrame = document.getElementById('deviceFrame');
+    const viewportFrame = document.getElementById('viewportFrame');
+    const specsBadge = document.getElementById('specsBadge');
+    const btnPortrait = document.getElementById('btnPortrait');
+    const btnLandscape = document.getElementById('btnLandscape');
+    const stage = document.getElementById('stage');
+
+    // Imposta l'URL iniziale sull'origine corrente (es. https://asma-app.onrender.com/)
+    const defaultOrigin = window.location.origin.startsWith('http')
+      ? window.location.origin + '/'
+      : 'https://asma-app.onrender.com/';
+    urlInput.value = defaultOrigin;
+
+    function loadUrl() {
+      let target = urlInput.value.trim();
+      if (!target) return;
+
+      // Consente di inserire anche solo un percorso relativo come /repertorio
+      if (target.startsWith('/')) {
+        target = window.location.origin + target;
+        urlInput.value = target;
+      } else if (!target.startsWith('http://') && !target.startsWith('https://')) {
+        target = 'https://' + target;
+        urlInput.value = target;
+      }
+      viewportFrame.src = target;
+    }
+
+    function reloadFrame() {
+      try {
+        viewportFrame.contentWindow.location.reload();
+      } catch (e) {
+        loadUrl();
+      }
+    }
+
+    function openAuthTab() {
+      window.open(defaultOrigin, '_blank');
+    }
+
+    function setOrientation(mode) {
+      isLandscape = (mode === 'landscape');
+      btnPortrait.classList.toggle('active', !isLandscape);
+      btnLandscape.classList.toggle('active', isLandscape);
+      updateDevice();
+    }
+
+    function updateDevice() {
+      const dev = DEVICES[deviceSelect.value];
+      const w = isLandscape ? dev.height : dev.width;
+      const h = isLandscape ? dev.width : dev.height;
+
+      viewportFrame.style.width = w + 'px';
+      viewportFrame.style.height = h + 'px';
+
+      deviceFrame.className = `device-frame ${dev.frameClass} ${isLandscape ? 'landscape' : ''}`;
+      specsBadge.textContent = `${w} × ${h} px • DPR ${dev.dpr} • ${dev.ratio}`;
+
+      requestAnimationFrame(applyZoom);
+    }
+
+    function applyZoom() {
+      const mode = zoomSelect.value;
+      if (mode !== 'auto') {
+        deviceFrame.style.transform = `scale(${mode})`;
+        return;
+      }
+
+      deviceFrame.style.transform = 'scale(1)';
+      const rect = deviceFrame.getBoundingClientRect();
+      const availW = stage.clientWidth - 40;
+      const availH = stage.clientHeight - 40;
+
+      const scale = Math.min(1, availW / rect.width, availH / rect.height);
+      deviceFrame.style.transform = `scale(${scale.toFixed(3)})`;
+    }
+
+    // Aggiorna la barra degli indirizzi quando navighi internamente nell'iframe (Same-Origin)
+    viewportFrame.addEventListener('load', () => {
+      try {
+        const currentHref = viewportFrame.contentWindow.location.href;
+        if (currentHref && currentHref !== 'about:blank') {
+          urlInput.value = currentHref;
+        }
+      } catch (e) {
+        // Ignora se cross-origin
+      }
+    });
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadUrl();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.altKey && e.key.toLowerCase() === 'r') {
+        setOrientation(isLandscape ? 'portrait' : 'landscape');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (zoomSelect.value === 'auto') applyZoom();
+    });
+
+    // Inizializzazione
+    updateDevice();
+    loadUrl();
+  </script>
+</body>
+</html>
