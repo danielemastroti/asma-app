@@ -38,11 +38,23 @@ from asma_core.device_manager import DeviceManager
 from asma_core.audit_logger import AuditLogger
 from asma_core.operation_logger import OperationLogger
 
-app = FastAPI(
-    title="THE New ASMA - Live Band API",
-    description="High-performance backend API for Live Stage, Setlists, AML and Device-Aware Sheet Music",
-    version="2.0.0"
-)
+import inspect
+
+_fastapi_kwargs: Dict[str, Any] = {
+    "title": "THE New ASMA - Live Band API",
+    "description": "High-performance backend API for Live Stage, Setlists, AML and Device-Aware Sheet Music",
+    "version": "2.0.0",
+}
+if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+    _fastapi_kwargs["telemetry"] = {
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+        "operation_spans": False,
+        "auto_configure": False,
+    }
+
+app = FastAPI(**_fastapi_kwargs)
 
 # Enable CORS for any frontend (localhost, Vercel, Cloudflare, tablet browsers)
 app.add_middleware(
