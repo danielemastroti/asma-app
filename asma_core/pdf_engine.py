@@ -146,41 +146,65 @@ class NumberedCanvas(canvas.Canvas):
             self.saveState()
 
         # 2. Header line (on page 2 onwards)
-        if self._pageNumber > 1:
-            self.setFont("Helvetica", 8)
-            self.setFillColor(colors.HexColor("#666666"))
-            self.drawString(15 * mm, page_h - 10 * mm, f"ASMA — {self.document_title}")
-            self.setStrokeColor(colors.HexColor("#CCCCCC"))
-            self.setLineWidth(0.5)
-            self.line(15 * mm, page_h - 11 * mm, page_w - 15 * mm, page_h - 11 * mm)
-
-        # 3. Footer line and page numbering (proportional to page width and safe from content overlap/bezel cutoff)
+        is_narrow_page = page_w < 105 * mm
         side_m = getattr(self, "margin_side_mm", None)
-        if side_m is not None and side_m > 0:
+        if is_narrow_page:
+            foot_m_side = max(float(side_m) * mm if (side_m is not None and side_m > 0) else 6.0 * mm, 6.0 * mm)
+        elif side_m is not None and side_m > 0:
             foot_m_side = max(side_m * mm, 14.0 * mm)
         else:
             foot_m_side = max(14.0 * mm, page_w * 0.08)
 
+        if self._pageNumber > 1:
+            head_m_side = foot_m_side if is_narrow_page else 15 * mm
+            head_font_sz = 6.5 if is_narrow_page else 8.0
+            self.setFont("Helvetica", head_font_sz)
+            self.setFillColor(colors.HexColor("#666666"))
+            head_txt = f"ASMA — {self.document_title}"
+            max_head_w = max(40.0, page_w - 2 * head_m_side)
+            if is_narrow_page and self.stringWidth(head_txt, "Helvetica", head_font_sz) > max_head_w:
+                while len(head_txt) > 10 and self.stringWidth(head_txt + "…", "Helvetica", head_font_sz) > max_head_w:
+                    head_txt = head_txt[:-1]
+                head_txt = head_txt + "…"
+            self.drawString(head_m_side, page_h - 10 * mm, head_txt)
+            self.setStrokeColor(colors.HexColor("#CCCCCC"))
+            self.setLineWidth(0.5)
+            self.line(head_m_side, page_h - 11 * mm, page_w - head_m_side, page_h - 11 * mm)
+
+        # 3. Footer line and page numbering (proportional to page width and safe from content overlap/bezel cutoff)
         bot_margin = float(getattr(self, "margin_bottom_mm", 12.0) or 12.0)
         foot_line_y = max(6.0, bot_margin - 3.5) * mm
         foot_text_y = max(3.5, bot_margin - 7.5) * mm
 
-        self.setFont("Helvetica", 7.5)
+        foot_font_sz = 6.0 if is_narrow_page else 7.5
+        self.setFont("Helvetica", foot_font_sz)
         self.setFillColor(colors.HexColor("#777777"))
         self.setStrokeColor(colors.HexColor("#CCCCCC"))
         self.setLineWidth(0.5)
         self.line(foot_m_side, foot_line_y, page_w - foot_m_side, foot_line_y)
 
-        # Left footer: metadata (preserves the actual song modification date instead of application restart date)
-        if getattr(self, "song_updated_date", None):
-            date_str = f"Generato: {self.song_updated_date}"
-        else:
-            date_str = f"Generato: {datetime.now().strftime('%d/%m/%Y')}"
-        footer_left = f"{date_str} {self.version_str}"
-        self.drawString(foot_m_side, foot_text_y, footer_left)
-
         # Right footer: Page X of Y
         footer_right = f"Pagina {self._pageNumber} di {total_pages}"
+        right_w = self.stringWidth(footer_right, "Helvetica", foot_font_sz)
+
+        # Left footer: metadata (preserves the actual song modification date instead of application restart date)
+        if getattr(self, "song_updated_date", None):
+            raw_date = str(self.song_updated_date)
+        else:
+            raw_date = datetime.now().strftime('%d/%m/%Y')
+        date_str = f"Generato: {raw_date}"
+        footer_left = f"{date_str} {self.version_str}".strip()
+
+        avail_foot_w = max(20.0, page_w - 2 * foot_m_side)
+        max_left_w = max(10.0, avail_foot_w - right_w - 6.0)
+        if self.stringWidth(footer_left, "Helvetica", foot_font_sz) > max_left_w:
+            footer_left = f"{raw_date} {self.version_str}".strip()
+            if self.stringWidth(footer_left, "Helvetica", foot_font_sz) > max_left_w:
+                while len(footer_left) > 4 and self.stringWidth(footer_left + "…", "Helvetica", foot_font_sz) > max_left_w:
+                    footer_left = footer_left[:-1]
+                footer_left = footer_left.rstrip() + "…"
+
+        self.drawString(foot_m_side, foot_text_y, footer_left)
         self.drawRightString(page_w - foot_m_side, foot_text_y, footer_right)
 
         self.restoreState()
@@ -842,7 +866,20 @@ class PDFEngine:
         user_name: Optional[str] = None
     ) -> Table:
         """Constructs an elegant header box containing metadata (Tonalità latina, BPM, Time Signature, Capo)."""
-        title_p = Paragraph(f"<b>{song.title}</b>", styles["DocTitle"])
+        is_narrow_phone = (
+            getattr(profile, "device_type", "").lower() == "smartphone"
+            or getattr(profile, "target_device", "").lower() == "smartphone"
+            or (0 < getattr(profile, "width_mm", 0) < 105)
+        )
+        title_style = styles["DocTitle"]
+        if is_narrow_phone and title_style.fontSize > 12.5:
+            title_style = ParagraphStyle(
+                "DocTitleNarrow",
+                parent=title_style,
+                fontSize=12.5,
+                leading=14.5,
+            )
+        title_p = Paragraph(f"<b>{song.title}</b>", title_style)
         pos_str = f" [{setlist_pos}]" if setlist_pos else ""
 
         parts = []
@@ -871,6 +908,9 @@ class PDFEngine:
         sub_text = " &bull; ".join(parts)
         subtitle_p = Paragraph(sub_text, styles["DocSubtitle"])
 
+        col2_w = min(34 * mm, usable_width * (0.28 if usable_width < 100 * mm else 0.25))
+        col1_w = usable_width - col2_w
+
         logo_flowable = None
         logo_path = os.path.join(os.path.dirname(__file__), "..", "assets", "band_logo.png")
         if not os.path.exists(logo_path):
@@ -878,15 +918,14 @@ class PDFEngine:
         if os.path.exists(logo_path):
             try:
                 from reportlab.platypus import Image as RLImage
-                # Logo in proporzione nativa 2.79:1 (30mm x 10.7mm), elegante e ben visibile
-                logo_flowable = RLImage(logo_path, width=30 * mm, height=10.7 * mm)
+                # Scala il logo proporzionalmente (2.79:1) affinché non sbordi mai nella colonna titolo su smartphone
+                logo_w = min(30 * mm, max(10 * mm, col2_w - 2 * mm))
+                logo_h = logo_w / 2.79
+                logo_flowable = RLImage(logo_path, width=logo_w, height=logo_h)
             except Exception:
                 pass
 
         if logo_flowable:
-            col2_w = min(34 * mm, usable_width * 0.25)
-            col1_w = usable_width - col2_w
-
             table_data = [
                 [title_p, logo_flowable],
                 [subtitle_p, ""]
@@ -926,6 +965,11 @@ class PDFEngine:
         profile: Optional[DeviceProfile] = None
     ) -> List[Flowable]:
         prof_obj = profile or DeviceProfile()
+        is_smartphone_page = (
+            getattr(prof_obj, "device_type", "").lower() == "smartphone"
+            or getattr(prof_obj, "target_device", "").lower() == "smartphone"
+            or (0 < getattr(prof_obj, "width_mm", 0) < 105)
+        )
         c_chord_hex = getattr(prof_obj, "color_chords", "#B71C1C") or "#B71C1C"
         c_aml_hex = getattr(prof_obj, "color_aml_markup", "#4A148C") or "#4A148C"
         base_chords_size = getattr(prof_obj, "font_size_chords", 13.0) or 13.0
@@ -960,7 +1004,7 @@ class PDFEngine:
                 return
             if not current_section_has_content and not force:
                 return
-            if current_section_is_intro and not force:
+            if current_section_is_intro and not force and (not is_smartphone_page or (not in_medley_fragment and len(current_section_items) <= 4)):
                 current_section_is_intro = False
                 return
             current_section_is_intro = False
@@ -972,12 +1016,16 @@ class PDFEngine:
             if not current_section_items:
                 return
 
-            # Se la sezione è molto lunga (> 6 righe di testo), può spezzarsi su più pagine;
-            # l'importante è che il blocco di testa (badge di sezione, direttive, griglie armoniche, commenti
-            # e le prime 6 righe di testo) rimanga unito e non venga spezzato prematuramente!
+            # Su smartphone (larghezza/altezza ridotte), evita blocchi KeepTogether troppo alti che lasciano pagine vuote
+            is_first_block_on_page1 = (not flowables and not fragment_flowables)
             if section_split_index is not None and section_split_index < len(current_section_items):
                 head = current_section_items[:section_split_index]
                 tail = current_section_items[section_split_index:]
+                dest.append(KeepTogether(head))
+                dest.extend(tail)
+            elif is_first_block_on_page1 and is_smartphone_page and len(current_section_items) > 4:
+                head = current_section_items[:4]
+                tail = current_section_items[4:]
                 dest.append(KeepTogether(head))
                 dest.extend(tail)
             else:
@@ -1029,7 +1077,8 @@ class PDFEngine:
                 current_section_items.append(extracted_spacer)
             if is_text_line:
                 section_text_lines += 1
-                if section_text_lines == 6:
+                split_limit = 3 if is_smartphone_page else 6
+                if section_text_lines == split_limit:
                     section_split_index = len(current_section_items)
 
         def create_section_badge_table(sec_name: str, sec_label: Optional[str] = None) -> Flowable:
@@ -1166,7 +1215,11 @@ class PDFEngine:
                     meta_str = " &bull; ".join(meta_parts)
 
                     title_str = f"<b>{medley_fragment_count}. {escape(frag_title.upper())}</b>"
-                    if meta_str:
+                    if meta_str and is_smartphone_page:
+                        title_p = Paragraph(f"<font color='#FFFFFF' size='{min(base_lyrics_size * 0.98, 12.5)}'>{title_str}</font>", styles["DocSubtitle"])
+                        meta_p = Paragraph(f"<font color='#F1F5F9' size='{min(base_lyrics_size * 0.82, 10.5)}'><b>{meta_str}</b></font>", styles["DocSubtitle"])
+                        banner = Table([[title_p], [meta_p]], colWidths=[usable_width])
+                    elif meta_str:
                         col2_w = min(usable_width * 0.45, 80 * mm)
                         col1_w = usable_width - col2_w
                         title_p = Paragraph(f"<font color='#FFFFFF' size='{base_lyrics_size * 1.05}'>{title_str}</font>", styles["DocSubtitle"])

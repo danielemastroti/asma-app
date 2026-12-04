@@ -411,6 +411,71 @@ LAm | DO | SOL | LAm | DO | SOL
         caffe_to_strofa2_chords = text_chords[text_chords.find("caffè"):text_chords.find("[STROFA: 2]")]
         self.assertIn("LAm | DO | SOL", caffe_to_strofa2_chords, "Chords line must remain intact in chords mode")
 
+    def test_smartphone_pixel8_medley_header_and_pagination(self):
+        """Regression test: Pixel 8 pro smartphone PDF must scale the header logo within its column,
+        avoid footer overlap, and never produce a blank Page 1 on Medley songs."""
+        import json
+        import os
+
+        medley_path = "data/songs/df8cb9ca-c685-472e-9350-2400728f1d34.json"
+        self.assertTrue(os.path.exists(medley_path))
+        with open(medley_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        prof = DeviceProfile(
+            name="Pixel 8 pro",
+            target_device="smartphone",
+            device_type="smartphone",
+            width_mm=76.5,
+            height_mm=162.6,
+            columns=1,
+            font_size_lyrics=14.0,
+            font_size_chords=14.0,
+            margin_top_mm=12.0,
+            margin_bottom_mm=12.0,
+            margin_left_mm=10.0,
+            margin_right_mm=10.0,
+        )
+        song = Song(**data)
+        pdf_bytes = PDFEngine.generate_song_pdf(song, profile=prof, include_chords=True, user_name="Sentimental", use_cache=False)
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+        self.assertGreater(len(doc), 1)
+
+        # 1. Page 1 must NOT be blank below the header — it must contain the first Medley song
+        p1_text = doc[0].get_text()
+        self.assertIn("1. THE WALL", p1_text)
+
+        # 2. Header logo must not overlap the title text
+        title_rects = doc[0].search_for("MEDLEY-ROCK")
+        self.assertTrue(title_rects)
+        img_infos = doc[0].get_image_info(xrefs=True)
+        if img_infos:
+            # Logo is in the top header area (y < 60pt)
+            top_logos = [info["bbox"] for info in img_infos if info["bbox"][1] < 60]
+            for logo_bbox in top_logos:
+                for tr in title_rects:
+                    self.assertFalse(
+                        pymupdf.Rect(logo_bbox).intersects(tr),
+                        f"Header logo bbox {logo_bbox} overlaps title rect {tr}"
+                    )
+
+        # 3. Footer left & right must not overlap horizontally
+        page_rects = doc[0].search_for("Pagina 1 di")
+        rev_rects = doc[0].search_for("Rev #")
+        if page_rects and rev_rects:
+            self.assertLess(rev_rects[0].x1, page_rects[0].x0, "Left footer overlaps right page number on Pixel 8 pro")
+
+        # 4. No page in the entire smartphone PDF should be blank
+        for idx, page in enumerate(doc):
+            lines = [l.strip() for l in page.get_text().splitlines() if l.strip()]
+            body_lines = [
+                l for l in lines
+                if not any(k in l for k in ["ASMA —", "Pagina ", "Rev #", "Generato:"])
+            ]
+            self.assertGreater(len(body_lines), 0, f"Page {idx+1} of Pixel 8 pro PDF is blank!")
+
+        doc.close()
+
 
 if __name__ == "__main__":
     unittest.main()
