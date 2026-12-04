@@ -52,7 +52,6 @@ class GistClient:
                 candidate_paths = [
                     os.path.join(os.getcwd(), "config", "secrets.toml"),
                     os.path.join(os.getcwd(), ".secrets.toml"),
-                    os.path.join(os.getcwd(), ".streamlit", "secrets.toml")
                 ]
                 for secrets_path in candidate_paths:
                     if os.path.exists(secrets_path):
@@ -63,24 +62,6 @@ class GistClient:
                             if self.token:
                                 break
             except Exception:
-                pass
-
-        if not self.token and os.path.exists(".streamlit/secrets.toml"):
-
-            try:
-
-                import toml
-
-                with open(".streamlit/secrets.toml", "r", encoding="utf-8") as f:
-
-                    tdata = toml.load(f)
-
-                    self.token = tdata.get("github", {}).get("token") or self.token
-
-                    self.gist_id = tdata.get("github", {}).get("gist_id") or self.gist_id
-
-            except Exception:
-
                 pass
 
 

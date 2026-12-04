@@ -29,7 +29,6 @@ ENV/
 # Application Local Secrets (Private Credentials)
 config/secrets.toml
 .secrets.toml
-.streamlit/
 .env
 
 # IDE

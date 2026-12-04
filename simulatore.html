@@ -6,17 +6,21 @@
   <title>ASMA - Tablet Viewport Simulator</title>
   <style>
     :root {
-      --bg-app: #121418;
-      --bg-bar: #1c1f26;
+      --bg-app: #0c0f14;
+      --bg-bar: #171c26;
+      --bg-input: #0e1218;
+      --border-bar: #2a3242;
       --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
       --accent: #3b82f6;
-      --bezel-color: #0d0f12;
+      --accent-cyan: #38bdf8;
+      --bezel-color: #0b0d11;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg-app);
       color: var(--text-main);
       height: 100vh;
@@ -30,12 +34,12 @@
       position: relative;
       z-index: 100;
       background: var(--bg-bar);
-      padding: 8px 14px;
+      padding: 8px 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
-      border-bottom: 1px solid #2d333f;
+      border-bottom: 1px solid var(--border-bar);
       flex-shrink: 0;
     }
 
@@ -51,9 +55,10 @@
       padding: 6px 12px;
       border-radius: 6px;
       border: 1px solid #475569;
-      background: #1c1f26;
-      color: #f1f5f9;
+      background: var(--bg-bar);
+      color: var(--text-main);
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
       display: none;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
@@ -64,23 +69,23 @@
     }
 
     .toolbar input[type="text"] {
-      flex: 1;
-      min-width: 180px;
+      flex: 1 1 170px;
+      min-width: 150px;
       padding: 6px 10px;
       border-radius: 6px;
-      border: 1px solid #374151;
-      background: #111318;
+      border: 1px solid #334155;
+      background: var(--bg-input);
       color: #fff;
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
     .toolbar select, .toolbar button {
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 6px;
-      border: 1px solid #374151;
-      background: #262b36;
+      border: 1px solid #334155;
+      background: #232a38;
       color: #fff;
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -97,39 +102,55 @@
       color: #93c5fd;
     }
 
-    .toolbar button:hover { filter: brightness(1.15); }
+    .toolbar button:hover, .toolbar select:hover { filter: brightness(1.14); }
 
-    .orientation-group {
+    .segmented-group {
       display: inline-flex;
-      background: #111318;
-      border: 1px solid #374151;
+      background: var(--bg-input);
+      border: 1px solid #334155;
       border-radius: 6px;
       padding: 2px;
     }
 
-    .orientation-group button {
+    .segmented-group button {
       border: none;
       background: transparent;
-      padding: 4px 9px;
+      padding: 4px 8px;
       font-size: 12px;
-      color: #94a3b8;
+      color: var(--text-muted);
       border-radius: 4px;
     }
 
-    .orientation-group button.active {
+    .segmented-group button.active {
       background: var(--accent);
       color: #ffffff;
       font-weight: 600;
     }
 
     .specs-badge {
-      font-size: 12px;
+      font-size: 11.5px;
       color: #cbd5e1;
-      background: #111318;
+      background: var(--bg-input);
       padding: 5px 9px;
       border-radius: 6px;
-      border: 1px solid #2d333f;
+      border: 1px solid var(--border-bar);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .specs-badge strong {
+      color: var(--accent-cyan);
+    }
+
+    .grid-badge {
+      font-size: 11.5px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     /* Area centrale confinata sotto la toolbar */
@@ -140,7 +161,7 @@
       display: flex;
       overflow: auto;
       padding: 20px;
-      background-image: radial-gradient(#262b36 1px, transparent 1px);
+      background-image: radial-gradient(#242b38 1px, transparent 1px);
       background-size: 20px 20px;
     }
 
@@ -152,7 +173,7 @@
 
     .device-frame {
       background: var(--bezel-color);
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #333945;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #333945;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -174,19 +195,90 @@
     }
     .device-frame.ipad-classic.landscape::after { bottom: auto; right: 12px; }
 
-    .device-frame.tablet-modern { padding: 24px 20px; border-radius: 24px; }
-    .device-frame.tablet-modern.landscape { padding: 20px 24px; }
+    .device-frame.tablet-modern { padding: 22px 18px; border-radius: 24px; }
+    .device-frame.tablet-modern.landscape { padding: 18px 22px; }
 
-    .device-frame.mediapad { padding: 36px 18px; border-radius: 26px; }
-    .device-frame.mediapad.landscape { padding: 18px 36px; }
+    .device-frame.mediapad { padding: 34px 16px; border-radius: 26px; }
+    .device-frame.mediapad.landscape { padding: 16px 34px; }
+
+    .device-frame.phone-modern { padding: 20px 12px; border-radius: 36px; }
+    .device-frame.phone-modern.landscape { padding: 12px 20px; }
+
+    .device-screen {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #090d16;
+      border-radius: 4px;
+    }
+
+    .device-frame.tablet-modern .device-screen { border-radius: 10px; }
+    .device-frame.phone-modern .device-screen { border-radius: 24px; }
+
+    /* Simulazione barra OS + barra indirizzi browser reale */
+    .browser-chrome {
+      background: #1b1f27;
+      color: #e2e8f0;
+      border-bottom: 1px solid #2d3544;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .browser-chrome.hidden {
+      display: none;
+    }
+
+    .os-status-bar {
+      height: 24px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: #0f131a;
+    }
+
+    .browser-url-bar {
+      flex: 1;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .browser-pill {
+      flex: 1;
+      background: #272d38;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border: 1px solid #363f50;
+    }
+
+    .browser-tab-count {
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid #94a3b8;
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #cbd5e1;
+    }
 
     iframe {
       border: none;
-      background: #ffffff;
+      background: #090d16;
       display: block;
+      flex-shrink: 0;
     }
-
-    .device-frame.tablet-modern iframe { border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -198,26 +290,49 @@
     <button type="button" class="primary" id="btnGo">Vai</button>
     <button type="button" id="btnReload" title="Ricarica l'iframe">↻</button>
 
-    <select id="deviceSelect">
-      <optgroup label="Apple iPad">
-        <option value="ipad102">iPad 10.2" (7ª / 8ª / 9ª gen)</option>
-        <option value="ipadPro1_97">iPad Pro 1ª gen (9.7")</option>
-        <option value="ipadPro1_129">iPad Pro 1ª gen (12.9")</option>
-      </optgroup>
+    <select id="deviceSelect" title="Seleziona dispositivo reale della band">
       <optgroup label="Android Tablet">
-        <option value="mediapadM5">Huawei MediaPad M5</option>
+        <option value="mediapadM5_84" selected>Huawei MediaPad M5 8.4" (Cico)</option>
+        <option value="mediapadM5_108">Huawei MediaPad M5 10.8"</option>
+        <option value="huaweiMatePad">Huawei MatePad 10.4" / 11"</option>
+        <option value="samsungTab">Samsung Galaxy Tab S7/S8/S9 &amp; A9+</option>
         <option value="lenovoP11">Lenovo Tab P11</option>
         <option value="lenovoP12">Lenovo Tab P12</option>
         <option value="xiaomiPad8Pro">Xiaomi Pad 8 Pro</option>
       </optgroup>
+      <optgroup label="Apple iPad">
+        <option value="ipad102">iPad 10.2" (7ª / 8ª / 9ª gen)</option>
+        <option value="ipadPro1_97">iPad Pro 9.7" (1ª gen)</option>
+        <option value="ipadPro1_129">iPad Pro 12.9"</option>
+      </optgroup>
+      <optgroup label="Smartphone">
+        <option value="pixel8Pro">Google Pixel 8 Pro</option>
+        <option value="oppoFindX5">Oppo Find X5</option>
+        <option value="iphoneGeneric">iPhone (14 / 15 / 16)</option>
+        <option value="androidGeneric">Android Smartphone (Generico)</option>
+      </optgroup>
     </select>
 
-    <div class="orientation-group" role="group" aria-label="Orientamento schermo">
+    <div class="segmented-group" role="group" aria-label="Orientamento schermo">
       <button type="button" id="btnPortrait" class="active">▯ Portrait</button>
       <button type="button" id="btnLandscape">▭ Landscape</button>
     </div>
 
-    <select id="zoomSelect">
+    <div class="segmented-group" role="group" aria-label="Modalità finestra">
+      <button type="button" id="btnModeBrowser" class="active" title="Simula barra di stato + barra indirizzi del browser reale">🌐 Browser</button>
+      <button type="button" id="btnModePwa" title="Simula app installata a schermo intero (PWA Standalone)">📱 PWA</button>
+    </div>
+
+    <select id="dprSelect" title="Override DPR (simula Scala Display di Android/EMUI)">
+      <option value="auto">DPR: Nativo</option>
+      <option value="1.5">DPR: 1.5x</option>
+      <option value="2">DPR: 2x</option>
+      <option value="2.5">DPR: 2.5x</option>
+      <option value="3">DPR: 3x</option>
+      <option value="3.5">DPR: 3.5x</option>
+    </select>
+
+    <select id="zoomSelect" title="Scala visiva sullo schermo del PC">
       <option value="auto">Zoom: Adatta</option>
       <option value="1">Zoom: 100%</option>
       <option value="0.8">Zoom: 80%</option>
@@ -225,52 +340,187 @@
       <option value="0.5">Zoom: 50%</option>
     </select>
 
-    <button type="button" class="auth-btn" id="btnAuth">🔑 Login Google</button>
+    <button type="button" class="auth-btn" id="btnAuth" title="Apri login Google in nuova scheda">🔑 Login</button>
 
-    <span class="specs-badge" id="specsBadge">810 × 1080 px • DPR 2 • 4:3</span>
+    <span class="specs-badge" id="specsBadge">CSS 533×769 • DPR 3</span>
+    <span class="grid-badge" id="gridBadge" title="Colonne rilevate in #song-grid">Griglia: —</span>
 
     <button type="button" id="btnHideBar">▲ Nascondi</button>
   </div>
 
   <div class="stage" id="stage">
     <div class="scale-wrapper" id="scaleWrapper">
-      <div class="device-frame ipad-classic" id="deviceFrame">
-        <iframe id="viewportFrame" src="about:blank"></iframe>
+      <div class="device-frame mediapad" id="deviceFrame">
+        <div class="device-screen" id="deviceScreen">
+          <div class="browser-chrome" id="browserChrome">
+            <div class="os-status-bar">
+              <span id="osNameLabel">Android • Chrome</span>
+              <span>Wi-Fi • 98%</span>
+            </div>
+            <div class="browser-url-bar">
+              <div class="browser-pill" id="browserPillUrl">🔒 asma-app</div>
+              <span class="browser-tab-count">1</span>
+            </div>
+          </div>
+          <iframe id="viewportFrame" src="about:blank"></iframe>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      // Specifiche fisiche reali (in Portrait) + DPR nativo del dispositivo
       const DEVICES = {
-        ipad102: { width: 810, height: 1080, dpr: 2, ratio: '4:3', frameClass: 'ipad-classic' },
-        ipadPro1_97: { width: 768, height: 1024, dpr: 2, ratio: '4:3', frameClass: 'ipad-classic' },
-        ipadPro1_129: { width: 1024, height: 1366, dpr: 2, ratio: '4:3', frameClass: 'ipad-classic' },
-        mediapadM5: { width: 800, height: 1280, dpr: 2, ratio: '16:10', frameClass: 'mediapad' },
-        lenovoP11: { width: 800, height: 1333, dpr: 1.5, ratio: '5:3', frameClass: 'tablet-modern' },
-        lenovoP12: { width: 920, height: 1472, dpr: 2, ratio: '16:10', frameClass: 'tablet-modern' },
-        xiaomiPad8Pro: { width: 1068, height: 1600, dpr: 2, ratio: '3:2', frameClass: 'tablet-modern' }
+        mediapadM5_84: {
+          label: 'Huawei MediaPad M5 8.4"',
+          physW: 1600, physH: 2560, dpr: 3, ratio: '16:10',
+          frameClass: 'mediapad', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'EMUI / Android • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 9; SHT-W09) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        },
+        mediapadM5_108: {
+          label: 'Huawei MediaPad M5 10.8"',
+          physW: 1600, physH: 2560, dpr: 2, ratio: '16:10',
+          frameClass: 'mediapad', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'EMUI / Android • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 9; CMR-W09) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        },
+        huaweiMatePad: {
+          label: 'Huawei MatePad 10.4"/11"',
+          physW: 1200, physH: 2000, dpr: 2, ratio: '5:3',
+          frameClass: 'tablet-modern', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'HarmonyOS • Browser',
+          ua: 'Mozilla/5.0 (Linux; Android 12; BAH4-W09) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        },
+        samsungTab: {
+          label: 'Samsung Galaxy Tab S7/S8/S9/A9+',
+          physW: 1600, physH: 2560, dpr: 2, ratio: '16:10',
+          frameClass: 'tablet-modern', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'One UI • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        },
+        lenovoP11: {
+          label: 'Lenovo Tab P11',
+          physW: 1200, physH: 2000, dpr: 1.5, ratio: '5:3',
+          frameClass: 'tablet-modern', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'Android • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 11; Lenovo TB-J606F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        },
+        lenovoP12: {
+          label: 'Lenovo Tab P12',
+          physW: 1840, physH: 2944, dpr: 2, ratio: '16:10',
+          frameClass: 'tablet-modern', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'Android • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 13; TB370FU) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        },
+        xiaomiPad8Pro: {
+          label: 'Xiaomi Pad 8 Pro',
+          physW: 2136, physH: 3200, dpr: 3, ratio: '3:2',
+          frameClass: 'tablet-modern', os: 'android', chromePortrait: 84, chromeLandscape: 72,
+          osLabel: 'HyperOS • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 15; Xiaomi Pad) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+        },
+        ipad102: {
+          label: 'iPad 10.2"',
+          physW: 1620, physH: 2160, dpr: 2, ratio: '4:3',
+          frameClass: 'ipad-classic', os: 'ios', chromePortrait: 76, chromeLandscape: 72,
+          osLabel: 'iPadOS • Safari',
+          ua: 'Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+        },
+        ipadPro1_97: {
+          label: 'iPad Pro 9.7"',
+          physW: 1536, physH: 2048, dpr: 2, ratio: '4:3',
+          frameClass: 'ipad-classic', os: 'ios', chromePortrait: 76, chromeLandscape: 72,
+          osLabel: 'iPadOS • Safari',
+          ua: 'Mozilla/5.0 (iPad; CPU OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1'
+        },
+        ipadPro1_129: {
+          label: 'iPad Pro 12.9"',
+          physW: 2048, physH: 2732, dpr: 2, ratio: '4:3',
+          frameClass: 'ipad-classic', os: 'ios', chromePortrait: 76, chromeLandscape: 72,
+          osLabel: 'iPadOS • Safari',
+          ua: 'Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+        },
+        pixel8Pro: {
+          label: 'Google Pixel 8 Pro',
+          physW: 1344, physH: 2992, dpr: 3, ratio: '9:20',
+          frameClass: 'phone-modern', os: 'android', chromePortrait: 92, chromeLandscape: 72,
+          osLabel: 'Android 14 • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36'
+        },
+        oppoFindX5: {
+          label: 'Oppo Find X5',
+          physW: 1080, physH: 2400, dpr: 3, ratio: '9:20',
+          frameClass: 'phone-modern', os: 'android', chromePortrait: 92, chromeLandscape: 72,
+          osLabel: 'ColorOS • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 13; CPH2307) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36'
+        },
+        iphoneGeneric: {
+          label: 'iPhone (14/15/16)',
+          physW: 1179, physH: 2556, dpr: 3, ratio: '9:19.5',
+          frameClass: 'phone-modern', os: 'ios', chromePortrait: 96, chromeLandscape: 64,
+          osLabel: 'iOS • Safari',
+          ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+        },
+        androidGeneric: {
+          label: 'Android Smartphone',
+          physW: 1080, physH: 2400, dpr: 3, ratio: '9:20',
+          frameClass: 'phone-modern', os: 'android', chromePortrait: 92, chromeLandscape: 72,
+          osLabel: 'Android • Chrome',
+          ua: 'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36'
+        }
       };
 
       let isLandscape = false;
+      let isPwaMode = false;
 
       const toolbar = document.getElementById('toolbar');
       const showBarBtn = document.getElementById('showBarBtn');
       const urlInput = document.getElementById('urlInput');
       const deviceSelect = document.getElementById('deviceSelect');
+      const dprSelect = document.getElementById('dprSelect');
       const zoomSelect = document.getElementById('zoomSelect');
       const scaleWrapper = document.getElementById('scaleWrapper');
       const deviceFrame = document.getElementById('deviceFrame');
+      const deviceScreen = document.getElementById('deviceScreen');
+      const browserChrome = document.getElementById('browserChrome');
+      const osNameLabel = document.getElementById('osNameLabel');
+      const browserPillUrl = document.getElementById('browserPillUrl');
       const viewportFrame = document.getElementById('viewportFrame');
       const specsBadge = document.getElementById('specsBadge');
+      const gridBadge = document.getElementById('gridBadge');
       const btnPortrait = document.getElementById('btnPortrait');
       const btnLandscape = document.getElementById('btnLandscape');
+      const btnModeBrowser = document.getElementById('btnModeBrowser');
+      const btnModePwa = document.getElementById('btnModePwa');
       const stage = document.getElementById('stage');
+
+      // Ripristina selezione precedente nella sessione del simulatore
+      try {
+        const savedSimDev = sessionStorage.getItem('asma_sim_device');
+        if (savedSimDev && DEVICES[savedSimDev]) deviceSelect.value = savedSimDev;
+        isLandscape = sessionStorage.getItem('asma_sim_landscape') === '1';
+        isPwaMode = sessionStorage.getItem('asma_sim_pwa') === '1';
+        const savedDpr = sessionStorage.getItem('asma_sim_dpr');
+        if (savedDpr) dprSelect.value = savedDpr;
+      } catch (e) {}
 
       const defaultOrigin = window.location.origin.startsWith('http')
         ? window.location.origin + '/'
         : 'https://asma-app.onrender.com/';
       urlInput.value = defaultOrigin;
+
+      function getActiveDeviceConfig() {
+        const dev = DEVICES[deviceSelect.value] || DEVICES.mediapadM5_84;
+        const activeDpr = dprSelect.value === 'auto' ? dev.dpr : parseFloat(dprSelect.value);
+        const rawCssW = Math.round((isLandscape ? dev.physH : dev.physW) / activeDpr);
+        const rawCssH = Math.round((isLandscape ? dev.physW : dev.physH) / activeDpr);
+        const chromeH = isPwaMode ? 0 : (isLandscape ? dev.chromeLandscape : dev.chromePortrait);
+        const viewW = rawCssW;
+        const viewH = Math.max(240, rawCssH - chromeH);
+        return { dev, activeDpr, rawCssW, rawCssH, chromeH, viewW, viewH };
+      }
 
       function loadUrl() {
         let target = urlInput.value.trim();
@@ -282,6 +532,7 @@
           target = 'https://' + target;
           urlInput.value = target;
         }
+        browserPillUrl.textContent = '🔒 ' + target.replace(/^https?:\/\//, '');
         viewportFrame.src = target;
       }
 
@@ -306,25 +557,129 @@
         scaleWrapper.style.height = Math.round(rawH * scale) + 'px';
       }
 
-      function updateDevice() {
-        const dev = DEVICES[deviceSelect.value];
-        const w = isLandscape ? dev.height : dev.width;
-        const h = isLandscape ? dev.width : dev.height;
+      // Applica emulazione non invasiva sull'iframe same-origin (scrollbar mobile, UA, touch, DPR, display-mode)
+      function applyIframeDeviceEmulation() {
+        const cfg = getActiveDeviceConfig();
+        try {
+          const win = viewportFrame.contentWindow;
+          const doc = viewportFrame.contentDocument;
+          if (!win || !doc || !doc.head) return;
 
-        viewportFrame.style.width = w + 'px';
-        viewportFrame.style.height = h + 'px';
+          // 1. Scrollbar mobile overlay: evita che la scrollbar Windows (17px) riduca la larghezza CSS utile
+          let sbStyle = doc.getElementById('asma-sim-overlay-scrollbars');
+          if (!sbStyle) {
+            sbStyle = doc.createElement('style');
+            sbStyle.id = 'asma-sim-overlay-scrollbars';
+            sbStyle.textContent = [
+              'html, body { scrollbar-width: none !important; -ms-overflow-style: none !important; }',
+              'html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 0px !important; height: 0px !important; display: none !important; }'
+            ].join('\n');
+            doc.head.appendChild(sbStyle);
+          }
 
-        deviceFrame.className = `device-frame ${dev.frameClass} ${isLandscape ? 'landscape' : ''}`;
-        specsBadge.textContent = `${w} × ${h} px • DPR ${dev.dpr} • ${dev.ratio}`;
+          // 2. Emula navigator.userAgent, maxTouchPoints, devicePixelRatio, matchMedia(standalone/coarse)
+          try {
+            Object.defineProperty(win.navigator, 'userAgent', { get: () => cfg.dev.ua, configurable: true });
+            Object.defineProperty(win.navigator, 'maxTouchPoints', { get: () => 5, configurable: true });
+            Object.defineProperty(win, 'devicePixelRatio', { get: () => cfg.activeDpr, configurable: true });
+            if (win.screen) {
+              Object.defineProperty(win.screen, 'width', { get: () => cfg.rawCssW, configurable: true });
+              Object.defineProperty(win.screen, 'height', { get: () => cfg.rawCssH, configurable: true });
+              Object.defineProperty(win.screen, 'availWidth', { get: () => cfg.rawCssW, configurable: true });
+              Object.defineProperty(win.screen, 'availHeight', { get: () => cfg.viewH, configurable: true });
+            }
+          } catch (e) {}
 
-        requestAnimationFrame(applyZoom);
+          if (!win.__asmaSimOriginalMatchMedia && typeof win.matchMedia === 'function') {
+            win.__asmaSimOriginalMatchMedia = win.matchMedia.bind(win);
+            win.matchMedia = function(query) {
+              const q = String(query || '').toLowerCase();
+              if (q.includes('display-mode') && q.includes('standalone')) {
+                return {
+                  matches: isPwaMode,
+                  media: query,
+                  onchange: null,
+                  addListener: () => {}, removeListener: () => {},
+                  addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false
+                };
+              }
+              if (q.includes('pointer: coarse') || q.includes('hover: none')) {
+                return {
+                  matches: true,
+                  media: query,
+                  onchange: null,
+                  addListener: () => {}, removeListener: () => {},
+                  addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false
+                };
+              }
+              return win.__asmaSimOriginalMatchMedia(query);
+            };
+          }
+
+          updateGridDiagnostic();
+        } catch (e) {
+          gridBadge.textContent = 'Griglia: Cross-origin';
+        }
       }
 
-      function setOrientation(mode) {
-        isLandscape = (mode === 'landscape');
+      function updateGridDiagnostic() {
+        try {
+          const doc = viewportFrame.contentDocument;
+          const win = viewportFrame.contentWindow;
+          if (!doc || !win) return;
+          const grid = doc.getElementById('song-grid');
+          if (!grid || grid.offsetParent === null) {
+            gridBadge.textContent = `Viewport: ${win.innerWidth}×${win.innerHeight}`;
+            return;
+          }
+          const style = win.getComputedStyle(grid);
+          const colsStr = (style.gridTemplateColumns || '').trim();
+          const colsCount = colsStr && colsStr !== 'none' ? colsStr.split(/\s+/).length : 1;
+          gridBadge.textContent = `Griglia Brani: ${colsCount} col (${win.innerWidth}px)`;
+        } catch (e) {
+          gridBadge.textContent = 'Griglia: —';
+        }
+      }
+
+      function updateDevice() {
+        const cfg = getActiveDeviceConfig();
+        const { dev, activeDpr, rawCssW, rawCssH, chromeH, viewW, viewH } = cfg;
+
+        deviceScreen.style.width = rawCssW + 'px';
+        deviceScreen.style.height = rawCssH + 'px';
+
+        browserChrome.classList.toggle('hidden', isPwaMode);
+        if (!isPwaMode) {
+          browserChrome.style.height = chromeH + 'px';
+          osNameLabel.textContent = dev.osLabel;
+        }
+
+        viewportFrame.style.width = viewW + 'px';
+        viewportFrame.style.height = viewH + 'px';
+
+        deviceFrame.className = `device-frame ${dev.frameClass} ${isLandscape ? 'landscape' : ''}`;
+
+        const physText = isLandscape ? `${dev.physH}×${dev.physW}` : `${dev.physW}×${dev.physH}`;
+        specsBadge.innerHTML = isPwaMode
+          ? `<strong>${viewW}×${viewH} px</strong> (PWA) • Fisico ${physText} • DPR ${activeDpr} • ${dev.ratio}`
+          : `<strong>${viewW}×${viewH} px</strong> (Schermo ${rawCssW}×${rawCssH}) • Fisico ${physText} • DPR ${activeDpr} • ${dev.ratio}`;
+
         btnPortrait.classList.toggle('active', !isLandscape);
         btnLandscape.classList.toggle('active', isLandscape);
-        updateDevice();
+        btnModeBrowser.classList.toggle('active', !isPwaMode);
+        btnModePwa.classList.toggle('active', isPwaMode);
+
+        try {
+          sessionStorage.setItem('asma_sim_device', deviceSelect.value);
+          sessionStorage.setItem('asma_sim_landscape', isLandscape ? '1' : '0');
+          sessionStorage.setItem('asma_sim_pwa', isPwaMode ? '1' : '0');
+          sessionStorage.setItem('asma_sim_dpr', dprSelect.value);
+        } catch (e) {}
+
+        requestAnimationFrame(() => {
+          applyZoom();
+          applyIframeDeviceEmulation();
+        });
       }
 
       document.getElementById('btnGo').addEventListener('click', loadUrl);
@@ -332,8 +687,11 @@
         try { viewportFrame.contentWindow.location.reload(); } catch (e) { loadUrl(); }
       });
       document.getElementById('btnAuth').addEventListener('click', () => window.open(defaultOrigin, '_blank'));
-      document.getElementById('btnPortrait').addEventListener('click', () => setOrientation('portrait'));
-      document.getElementById('btnLandscape').addEventListener('click', () => setOrientation('landscape'));
+      btnPortrait.addEventListener('click', () => { isLandscape = false; updateDevice(); });
+      btnLandscape.addEventListener('click', () => { isLandscape = true; updateDevice(); });
+      btnModeBrowser.addEventListener('click', () => { isPwaMode = false; updateDevice(); });
+      btnModePwa.addEventListener('click', () => { isPwaMode = true; updateDevice(); });
+
       document.getElementById('btnHideBar').addEventListener('click', () => {
         toolbar.classList.add('hidden');
         showBarBtn.classList.add('visible');
@@ -346,15 +704,23 @@
       });
 
       deviceSelect.addEventListener('change', updateDevice);
+      dprSelect.addEventListener('change', updateDevice);
       zoomSelect.addEventListener('change', applyZoom);
       urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadUrl(); });
 
       viewportFrame.addEventListener('load', () => {
         try {
           const href = viewportFrame.contentWindow.location.href;
-          if (href && href !== 'about:blank') urlInput.value = href;
+          if (href && href !== 'about:blank') {
+            urlInput.value = href;
+            browserPillUrl.textContent = '🔒 ' + href.replace(/^https?:\/\//, '');
+          }
         } catch (e) {}
+        applyIframeDeviceEmulation();
       });
+
+      // Aggiorna contatore colonne quando l'utente naviga fra le tab dell'app
+      setInterval(updateGridDiagnostic, 800);
 
       window.addEventListener('resize', () => {
         if (zoomSelect.value === 'auto') applyZoom();

@@ -242,7 +242,7 @@ _FALLBACK_SESSION_SECRET = os.urandom(32).hex()
 
 
 def _get_google_oauth_config() -> tuple[str, str]:
-    """Loads Google OAuth2 client_id and client_secret from env vars or local .streamlit/secrets.toml."""
+    """Loads Google OAuth2 client_id and client_secret from env vars or local config/secrets.toml."""
     cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
     csec = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
     if cid and csec:
@@ -251,7 +251,6 @@ def _get_google_oauth_config() -> tuple[str, str]:
     candidate_paths = [
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "config", "secrets.toml"),
         os.path.join(os.path.dirname(os.path.abspath(__file__)), ".secrets.toml"),
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), ".streamlit", "secrets.toml")
     ]
     for secrets_path in candidate_paths:
         if os.path.exists(secrets_path):
@@ -374,9 +373,30 @@ def get_current_auth_user(request: Request):
 
 @app.get("/simulatore")
 @app.get("/simulatore.html")
-async def get_simulatore():
+async def get_simulatore(request: Request):
+    """Serves the device viewport simulator exclusively to authenticated Admin users."""
+    session_data = _verify_session_cookie(request.cookies.get(SESSION_COOKIE_NAME))
+    if not session_data:
+        return HTMLResponse(
+            _render_oauth_error_html(
+                "🔒 Accesso Riservato all'Amministratore",
+                "Effettua l'accesso con l'account Google Amministratore per aprire il simulatore dispositivi.",
+            ),
+            status_code=401,
+        )
+
+    email = str(session_data.get("email", "")).strip().lower()
+    if not is_admin_email(email):
+        return HTMLResponse(
+            _render_oauth_error_html(
+                "⛔ Accesso Negato",
+                f"L'account '{email}' non dispone dei privilegi di Amministratore richiesti per accedere al simulatore.",
+            ),
+            status_code=403,
+        )
+
     file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "simulatore.html")
-    return FileResponse(file_path, media_type="text/html")
+    return FileResponse(file_path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 def ensure_user_personal_repertoire(user_email: str, user_name: Optional[str] = None) -> Optional[Repertoire]:
     """Assicura che al primo collegamento del musicista venga creato il suo repertorio personale vuoto.

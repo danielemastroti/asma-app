@@ -298,6 +298,36 @@ class TestApiServer(unittest.TestCase):
             res_me3 = self.client.get("/api/auth/me")
             self.assertFalse(res_me3.json()["authenticated"])
 
+    def test_16_simulatore_admin_only(self):
+        from unittest.mock import patch
+        import api_server
+
+        # Ensure clean cookie jar
+        self.client.cookies.clear()
+
+        # 1. Unauthenticated -> 401
+        for path in ("/simulatore", "/simulatore.html"):
+            res_anon = self.client.get(path)
+            self.assertEqual(res_anon.status_code, 401)
+
+        with patch.object(api_server, "_get_google_oauth_config", return_value=("test-client-id", "test-client-secret")):
+            # 2. Non-admin band member -> 403
+            with patch.object(api_server.auth_mgr, "exchange_google_code_for_user", return_value={"email": "acicchelli65@gmail.com", "name": "Cico"}):
+                self.client.get("/oauth2callback?code=cico&state=asma_auth:simplified", follow_redirects=False)
+                for path in ("/simulatore", "/simulatore.html"):
+                    res_member = self.client.get(path)
+                    self.assertEqual(res_member.status_code, 403)
+                self.client.post("/api/auth/logout")
+
+            # 3. Admin user -> 200 and HTML simulator served
+            with patch.object(api_server.auth_mgr, "exchange_google_code_for_user", return_value={"email": "danyposta@gmail.com", "name": "Sentimental"}):
+                self.client.get("/oauth2callback?code=admin&state=asma_auth:editing", follow_redirects=False)
+                for path in ("/simulatore", "/simulatore.html"):
+                    res_admin = self.client.get(path)
+                    self.assertEqual(res_admin.status_code, 200)
+                    self.assertIn("ASMA - Tablet Viewport Simulator", res_admin.text)
+                self.client.post("/api/auth/logout")
+
 
 if __name__ == '__main__':
     unittest.main()

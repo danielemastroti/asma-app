@@ -88,7 +88,7 @@ class BandAIService:
 
     @classmethod
     def get_api_key(cls) -> Optional[str]:
-        """Retrieves Gemini API key from environment, Streamlit secrets, .streamlit/secrets.toml, or Turso settings."""
+        """Retrieves Gemini API key from environment, config/secrets.toml, or Turso settings."""
         for env_var in ["GEMINI_API_KEY", "GOOGLE_API_KEY"]:
             val = os.environ.get(env_var)
             if val and not val.startswith("AIzaSy_YOUR_OPTIONAL"):
@@ -100,7 +100,6 @@ class BandAIService:
             candidate_paths = [
                 os.path.join(os.getcwd(), "config", "secrets.toml"),
                 os.path.join(os.getcwd(), ".secrets.toml"),
-                os.path.join(os.getcwd(), ".streamlit", "secrets.toml")
             ]
             for secrets_path in candidate_paths:
                 if os.path.exists(secrets_path):

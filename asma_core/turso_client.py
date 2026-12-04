@@ -36,7 +36,7 @@ class TursoClient:
         self.token = self._get_secret("auth_token")
 
         if self.url and self.url.startswith("libsql://"):
-            # Use https:// for stateless HTTP Hrana pipelining (rock-solid on Streamlit Cloud & local)
+            # Use https:// for stateless HTTP Hrana pipelining (rock-solid on cloud & local)
             self.http_url = self.url.replace("libsql://", "https://")
         else:
             self.http_url = self.url or ""
@@ -53,13 +53,12 @@ class TursoClient:
             if val and not val.startswith("YOUR_"):
                 return val.strip()
 
-        # 2. Local secrets file (config/secrets.toml, .secrets.toml, or legacy .streamlit/secrets.toml)
+        # 2. Local secrets file (config/secrets.toml or .secrets.toml)
         try:
             import tomllib
             candidate_paths = [
                 os.path.join(os.getcwd(), "config", "secrets.toml"),
                 os.path.join(os.getcwd(), ".secrets.toml"),
-                os.path.join(os.getcwd(), ".streamlit", "secrets.toml")
             ]
             for secrets_path in candidate_paths:
                 if os.path.exists(secrets_path):
